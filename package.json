@@ -1,0 +1,33 @@
+{
+  "name": "pharmcare-backend",
+  "version": "1.0.0",
+  "description": "Backend API for PharmCare – a digital pharmacy discovery and medicine access platform.",
+  "main": "server.js",
+  "scripts": {
+    "dev": "nodemon server.js",
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adedejigift-cmd/pharmcare-backend.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/adedejigift-cmd/pharmcare-backend/issues"
+  },
+  "homepage": "https://github.com/adedejigift-cmd/pharmcare-backend#readme",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}

@@ -1,0 +1,41 @@
+require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
+const connectDB = require("./src/config/db");
+const errorHandler = require("./src/middleware/errorhandler");
+const notFound = require("./src/middleware/notFound")
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "PharmCare API is running",
+  });
+});
+
+app.use(notFound);
+
+app.use(errorHandler);
+
+const PORT = process.env.PORT || 3000;
+
+
+const startServer = async () => {
+  try {
+    await connectDB();
+
+    app.listen(PORT, () => {
+      console.log(`PharmCare server running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Server startup failed:", error.message);
+    process.exit(1);
+  }
+};
+
+startServer();
