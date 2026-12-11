@@ -4,7 +4,7 @@ const express = require("express");
 const cors = require("cors");
 const connectDB = require("./src/config/db");
 const errorHandler = require("./src/middleware/errorhandler");
-const notFound = require("./src/middleware/notFound")
+const notFound = require("./src/middleware/notFound");
 
 const app = express();
 
