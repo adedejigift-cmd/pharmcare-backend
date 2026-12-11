@@ -5,11 +5,13 @@ const cors = require("cors");
 const connectDB = require("./src/config/db");
 const errorHandler = require("./src/middleware/errorhandler");
 const notFound = require("./src/middleware/notFound")
+const pharmacyRoutes = require("./src/routes/pharmacyRoutes");
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use("/api/pharmacies", pharmacyRoutes);
 
 app.get("/health", (req, res) => {
   res.status(200).json({
