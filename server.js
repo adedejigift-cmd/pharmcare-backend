@@ -9,7 +9,7 @@ const notFound = require("./src/middleware/notFound");
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "10kb"}));
 
 app.get("/health", (req, res) => {
   res.status(200).json({
@@ -17,6 +17,9 @@ app.get("/health", (req, res) => {
     message: "PharmCare API is running",
   });
 });
+
+app.use("/api/auth", require("./src/routes/authRoutes"));
+app.use("/api/users", require("./src/routes/userRoutes"));
 
 app.use(notFound);
 

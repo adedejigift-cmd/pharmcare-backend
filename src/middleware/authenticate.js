@@ -15,10 +15,6 @@ const authenticate = (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    req.user = {
-      id: decoded.id,
-      role: decoded.role,
-    };
 
     if (!decoded.id || !decoded.role) {
         return res.status(401).json({
@@ -26,6 +22,11 @@ const authenticate = (req, res, next) => {
             message: "Invalid authentication token",
         });
     }
+
+    req.user = {
+      id: decoded.id,
+      role: decoded.role,
+    };
 
     next();
   } catch (error) {
