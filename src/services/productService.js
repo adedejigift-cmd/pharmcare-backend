@@ -1,9 +1,17 @@
 const Product = require("../models/product");
+const HttpError = require("../utils/httpError");
+
+const DUPLICATE_MESSAGE = "This product already exists in the catalogue";
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const createProduct = async (data, userId) => {
-  return Product.create({ ...data, createdBy: userId });
+  try {
+    return await Product.create({ ...data, createdBy: userId });
+  } catch (error) {
+    if (error.code === 11000) throw new HttpError(409, DUPLICATE_MESSAGE);
+    throw error;
+  }
 };
 
 const listProducts = async ({
@@ -41,23 +49,35 @@ const listProducts = async ({
 };
 
 const getProductById = async (id) => {
-  return Product.findOne({ _id: id, isActive: true }).lean();
+  const product = await Product.findOne({ _id: id, isActive: true }).lean();
+  if (!product) throw new HttpError(404, "Product not found");
+  return product;
 };
 
 const updateProduct = async (id, data, userId) => {
-  return Product.findByIdAndUpdate(id, { ...data, updatedBy: userId }, {
-    new: true,
-    runValidators: true,
-  });
+  try {
+    const product = await Product.findByIdAndUpdate(
+      id,
+      { ...data, updatedBy: userId },
+      { new: true, runValidators: true }
+    );
+    if (!product) throw new HttpError(404, "Product not found");
+    return product;
+  } catch (error) {
+    if (error.code === 11000) throw new HttpError(409, DUPLICATE_MESSAGE);
+    throw error;
+  }
 };
 
 // Soft delete: inventory records reference products, so never hard delete.
 const deactivateProduct = async (id, userId) => {
-  return Product.findByIdAndUpdate(
+  const product = await Product.findByIdAndUpdate(
     id,
     { isActive: false, updatedBy: userId },
     { new: true }
   );
+  if (!product) throw new HttpError(404, "Product not found");
+  return product;
 };
 
 module.exports = {
