@@ -18,6 +18,8 @@ app.get("/health", (req, res) => {
   });
 });
 
+app.use("/api/products", require("./src/routes/productRoutes"));
+
 app.use(notFound);
 
 app.use(errorHandler);
