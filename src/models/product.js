@@ -20,6 +20,7 @@ const productSchema = new mongoose.Schema(
     },
     isActive: { type: Boolean, default: true },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" }, // last admin to change it
   },
   { timestamps: true }
 );

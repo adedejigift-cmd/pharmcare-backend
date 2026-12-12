@@ -18,7 +18,7 @@ const productBody = z.object({
 });
 
 const createProductSchema = z.object({
-  body: productBody,
+  body: productBody.strict(),
 });
 
 const updateProductSchema = z.object({
@@ -26,6 +26,7 @@ const updateProductSchema = z.object({
   body: productBody
     .partial()
     .extend({ isActive: z.boolean().optional() })
+    .strict()
     .refine((data) => Object.keys(data).length > 0, {
       message: "Provide at least one field to update",
     }),

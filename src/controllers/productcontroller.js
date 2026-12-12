@@ -31,7 +31,8 @@ const updateProduct = async (req, res) => {
   try {
     const product = await productService.updateProduct(
       req.validated.params.id,
-      req.validated.body
+      req.validated.body,
+      req.user.id
     );
     if (!product) return sendResponse(res, 404, "Product not found");
     return sendResponse(res, 200, "Product updated successfully", product);
@@ -43,7 +44,8 @@ const updateProduct = async (req, res) => {
 
 const deactivateProduct = async (req, res) => {
   const product = await productService.deactivateProduct(
-    req.validated.params.id
+    req.validated.params.id,
+    req.user.id
   );
   if (!product) return sendResponse(res, 404, "Product not found");
   return sendResponse(res, 200, "Product deactivated successfully", product);

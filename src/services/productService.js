@@ -44,16 +44,20 @@ const getProductById = async (id) => {
   return Product.findOne({ _id: id, isActive: true }).lean();
 };
 
-const updateProduct = async (id, data) => {
-  return Product.findByIdAndUpdate(id, data, {
+const updateProduct = async (id, data, userId) => {
+  return Product.findByIdAndUpdate(id, { ...data, updatedBy: userId }, {
     new: true,
     runValidators: true,
   });
 };
 
 // Soft delete: inventory records reference products, so never hard delete.
-const deactivateProduct = async (id) => {
-  return Product.findByIdAndUpdate(id, { isActive: false }, { new: true });
+const deactivateProduct = async (id, userId) => {
+  return Product.findByIdAndUpdate(
+    id,
+    { isActive: false, updatedBy: userId },
+    { new: true }
+  );
 };
 
 module.exports = {
