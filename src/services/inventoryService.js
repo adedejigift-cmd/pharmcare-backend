@@ -59,7 +59,18 @@ const createListing = async (userId, { productId, price }) => {
   const product = await Product.findOne({ _id: productId, isActive: true });
   if (!product) throw new HttpError(404, "Product not found in the catalogue");
 
-  return PharmacyInventory.create({ pharmacy: pharmacy._id, product: product._id, price });
+  try {
+    return await PharmacyInventory.create({
+      pharmacy: pharmacy._id,
+      product: product._id,
+      price,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      throw new HttpError(409, "This product is already in your inventory");
+    }
+    throw error;
+  }
 };
 
 const listOwnListings = async (userId, { page, limit }) => {
@@ -108,7 +119,16 @@ const addBatch = async (userId, listingId, data) => {
   const pharmacy = await getOwnPharmacy(userId, { requireVerified: true });
   const listing = await getOwnListing(listingId, pharmacy._id);
 
-  const batch = await InventoryBatch.create({ inventory: listing._id, ...data });
+  let batch;
+  try {
+    batch = await InventoryBatch.create({ inventory: listing._id, ...data });
+  } catch (error) {
+    if (error.code === 11000) {
+      throw new HttpError(409, "A batch with this number already exists for this listing");
+    }
+    throw error;
+  }
+
   await touchListing(listing._id);
   return batch;
 };
