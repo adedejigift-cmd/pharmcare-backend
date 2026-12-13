@@ -5,6 +5,7 @@ const cors = require("cors");
 const connectDB = require("./src/config/db");
 const errorHandler = require("./src/middleware/errorhandler");
 const notFound = require("./src/middleware/notFound")
+const pharmacyRoutes = require("./src/routes/pharmacyRoutes");
 
 const app = express();
 
