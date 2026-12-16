@@ -6,10 +6,16 @@ const {
 } = require("../validators/pharmacyValidator");
 const { createAuditLog } = require("../services/auditLogService");
 
+// Public response: hide sensitive verification documents.
 const sanitizePharmacy = (pharmacy) => {
   const data = pharmacy.toObject();
   delete data.verificationDocuments;
   return data;
+};
+
+// Admin response: retain verification documents for review.
+const adminPharmacyResponse = (pharmacy) => {
+  return pharmacy.toObject();
 };
 
 const registerPharmacy = async (req, res, next) => {
@@ -51,7 +57,7 @@ const getPendingPharmacies = async (req, res, next) => {
       res,
       200,
       "Pending pharmacies retrieved successfully",
-      pharmacies.map(sanitizePharmacy)
+      pharmacies.map(adminPharmacyResponse)
     );
   } catch (error) {
     next(error);
