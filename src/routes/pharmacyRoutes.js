@@ -14,7 +14,12 @@ const authenticate = require("../middleware/authenticate");
 const authorize = require("../middleware/authorize");
 
 // Pharmacy registration
-router.post("/register", authenticate, registerPharmacy);
+router.post(
+  "/register", 
+  authenticate,
+  authorize("pharmacy"),
+  registerPharmacy
+);
 
 // Admin pharmacy review
 router.get("/pending", authenticate, authorize("admin"), getPendingPharmacies);
