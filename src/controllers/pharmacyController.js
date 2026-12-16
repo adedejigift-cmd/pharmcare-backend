@@ -50,7 +50,9 @@ const registerPharmacy = async (req, res, next) => {
 const getPendingPharmacies = async (req, res, next) => {
   try {
     const pharmacies = await Pharmacy.find({
-      verificationStatus: "pending",
+      verificationStatus: {
+        $in: ["pending", "more_information_required"],
+      },
     }).sort({ createdAt: 1 });
 
     return sendResponse(
