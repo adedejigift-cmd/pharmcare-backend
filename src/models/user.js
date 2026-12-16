@@ -20,6 +20,7 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
+      match: [/^\S+@\S+\.\S+$/, "Please provide a valid email address"],
     },
 
     phoneNumber: {
@@ -31,6 +32,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       select: false,
+      minlength: [8, "Password must be at least 8 characters"],
     },
 
     role: {
@@ -43,6 +45,17 @@ const userSchema = new mongoose.Schema(
     isVerified: {
       type: Boolean,
       default: false,
+    },
+
+    verificationToken: {
+        type: String,
+        select: false,
+        indexe:true,
+    },
+
+    verificationTokenExpires: {
+        type: Date,
+        select: false,
     },
 
     isActive: {
