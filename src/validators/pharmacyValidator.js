@@ -28,8 +28,9 @@ const pharmacyRegistrationSchema = z.object({
     registrationNumber: z.string().trim().min(1),
     phoneNumber: z.string().trim().min(7),
     email: z.string().email().optional(),
-  }),
-}).refine(
+  }).strict(),
+  
+}).strict().refine(
   (data) =>
     (data.latitude === undefined && data.longitude === undefined) ||
     (data.latitude !== undefined && data.longitude !== undefined),
