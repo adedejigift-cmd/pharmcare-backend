@@ -1,5 +1,30 @@
 
 const mongoose = require("mongoose");
+const superintendentPharmacistSchema = new mongoose.Schema(
+  {
+    fullName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    registrationNumber: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    phoneNumber: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+    },
+  },
+  { _id: false }
+);
 
 const pharmacySchema = new mongoose.Schema(
   {
@@ -58,9 +83,9 @@ const pharmacySchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
-
+    
     superintendentPharmacist: {
-      type: mongoose.Schema.Types.Mixed,
+      type: superintendentPharmacistSchema,
       required: true,
     },
 
