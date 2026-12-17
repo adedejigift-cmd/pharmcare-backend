@@ -20,6 +20,8 @@ app.get("/health", (req, res) => {
 
 app.use("/api/auth", require("./src/routes/authRoutes"));
 app.use("/api/users", require("./src/routes/userRoutes"));
+app.use("/api/products", require("./src/routes/productRoutes"));
+app.use("/api/inventory", require("./src/routes/inventoryRoutes"));
 
 app.use(notFound);
 
