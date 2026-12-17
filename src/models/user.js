@@ -50,7 +50,7 @@ const userSchema = new mongoose.Schema(
     verificationToken: {
         type: String,
         select: false,
-        indexe:true,
+        index:{sparse: true },
     },
 
     verificationTokenExpires: {

@@ -1,12 +1,32 @@
 const bcrypt = require("bcryptjs");
 const User = require("../models/user");
-const { generateToken } = require("./authService");
+const { generateToken } = require("./tokenService");
 const crypto = require("crypto");
 const { sendVerificationEmail } = require("./emailService");
 
 
 const registerUser = async (userData) => {
-    const { firstName, lastName, email, phoneNumber, password } = userData;
+    const {
+        firstName,
+        lastName,
+        email,
+        phoneNumber,
+        password,
+        accountType = "customer",
+    } = userData;
+
+    if (!["customer", "pharmacy"].includes(accountType)) {
+        const error = new Error("Invalid account type");
+        error.statusCode = 400;
+        throw error;
+    }
+
+    if (Buffer.byteLength(password, "utf8") > 72) {
+        const error = new Error("Password cannot exceed 72 bytes");
+        error.statusCode = 400;
+        throw error;
+    }
+
     const normalizedEmail = email.trim().toLowerCase();
     const existingUser = await User.findOne({ email: normalizedEmail });
 
@@ -33,14 +53,21 @@ const registerUser = async (userData) => {
         email: normalizedEmail,
         phoneNumber,
         password: hashedPassword,
+        role: accountType,
         verificationToken:hashedToken,
         verificationTokenExpires,
     });
 
-    const verificationUrl = `${process.env.API_BASE_URL}/api/auth/verify-email?token=${verificationToken}`
+    const verificationUrl = `${process.env.API_BASE_URL}/api/auth/verify-email?token=${verificationToken}`;
 
-    await sendVerificationEmail(user.email, verificationUrl);
+    let emailSent = true;
 
+    try {
+        await sendVerificationEmail(user.email, verificationUrl);
+    } catch (error) {
+        emailSent = false;
+        console.error("Verification email delivery failed:", error.message);
+    }
 
     return {
         user: {
@@ -50,6 +77,7 @@ const registerUser = async (userData) => {
             email: user.email,
             role: user.role,
         },
+        emailSent,
     };
 };
 
@@ -101,18 +129,27 @@ const loginUser = async ({ email, password }) => {
     throw error;
   }
 
-  if (!user.isActive) {
-    const error = new Error("Your account is inactive");
-    error.statusCode = 403;
+  if (Buffer.byteLength(password, "utf8") > 72) {
+    const error = new Error("Invalid email or password");
+    error.statusCode = 401;
     throw error;
   }
 
+   const isPasswordValid = await bcrypt.compare(
+    password,
+    user.password
+);
 
-  const isPasswordValid = await bcrypt.compare(password, user.password);
 
   if (!isPasswordValid) {
     const error = new Error("Invalid email or password");
     error.statusCode = 401;
+    throw error;
+  }
+
+  if (!user.isActive) {
+    const error = new Error("Your account is inactive");
+    error.statusCode = 403;
     throw error;
   }
 
@@ -142,9 +179,9 @@ const resendVerificationEmail = async (email) => {
 
   const user = await User.findOne({ email: normalizedEmail });
 
-  if (!user || user.isVerified) {
-    return{};
-}
+  if (!user || user.isVerified || !user.isActive) {
+    return{ emailSent: false };
+  }
 
   const verificationToken = crypto.randomBytes(32).toString("hex");
 
@@ -161,12 +198,13 @@ const resendVerificationEmail = async (email) => {
   await user.save();
 
   const verificationUrl = `${process.env.API_BASE_URL}/api/auth/verify-email?token=${verificationToken}`;
-
-  console.log("Verification URL generated:", verificationUrl);
-
-  await sendVerificationEmail(user.email, verificationUrl);
-
-  return {};
+  try {
+    await sendVerificationEmail(user.email, verificationUrl);
+    return { emailSent: true };
+  } catch (error) {
+    console.error("Verification email delivery failed:", error.message);
+    return { emailSent: false };
+  }
 };
 
 module.exports = {

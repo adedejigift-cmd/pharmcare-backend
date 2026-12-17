@@ -12,6 +12,7 @@ const registerSchema = z.object({
 
     email: z.string()
       .trim()
+      .toLowerCase()
       .email("Please provide a valid email address"),
 
     phoneNumber: z.string()
@@ -19,27 +20,30 @@ const registerSchema = z.object({
       .optional(),
 
     password: z.string()
-    .min(8, "Password must be at least 8 characters")
-    .max(128, "Password cannot exceed 128 characters"),
+    .min(8, "Password must be at least 8 characters"),
+
+    accountType: z.enum(["customer", "pharmacy"])
+    .default("customer"),
   }).strict(),
-});
+}).strict();
 
 const loginSchema = z.object({
   body: z.object({
     email: z.string()
       .trim()
+      .toLowerCase()
       .email("Please provide a valid email address"),
 
     password: z.string()
       .min(1, "Password is required"),
-  }),
-});
+  }).strict(),
+}).strict();
 
 const verifyEmailSchema = z.object({
   query: z.object({
     token: z.string().min(1, "Verification token is required"),
-  }),
-});
+  }).strict(),
+}).strict();
 
 
 const resendVerificationSchema = z.object({
@@ -48,8 +52,8 @@ const resendVerificationSchema = z.object({
       .trim()
       .toLowerCase()
       .email("Please provide a valid email address"),
-  }),
-});
+  }).strict(),
+}).strict();
 
 
 module.exports = {

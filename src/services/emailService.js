@@ -1,6 +1,9 @@
-const transporter = require("../config/mailer");
+
+const getTransporter = require("../config/mailer");
 
 const sendVerificationEmail = async (email, verificationUrl) => {
+  const transporter = getTransporter();
+
   await transporter.sendMail({
     from: `"PharmCare" <${process.env.EMAIL_USER}>`,
     to: email,

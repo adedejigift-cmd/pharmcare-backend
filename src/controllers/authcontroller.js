@@ -1,4 +1,3 @@
-
 const authService = require("../services/authServices");
 const sendResponse = require("../utils/apiresponse");
 
@@ -6,10 +5,14 @@ const register = async (req, res, next) => {
   try {
     const result = await authService.registerUser(req.validated.body);
 
+    const message = result.emailSent
+    ? "Registration successful. Please check your email to verify your account."
+    : "Registration successful, but we couldn't send your verification email. Please use resend verification option.";
+
     return sendResponse(
       res,
       201,
-      "Registration successful. Please check your email to verify your account.",
+      message,
       result
     );
   } catch (error) {

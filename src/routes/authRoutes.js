@@ -11,6 +11,11 @@ const {
 
 const router = express.Router();
 
+const {
+  loginLimiter,
+  resendVerificationLimiter,
+} = require("../middleware/rateLimiter");
+
 router.post(
   "/register",
   validate(registerSchema),
@@ -19,6 +24,7 @@ router.post(
 
 router.post(
     "/login",
+    loginLimiter,
     validate(loginSchema),
     authController.login
 );
@@ -30,6 +36,7 @@ router.get("/verify-email",
 
 router.post(
   "/resend-verification",
+  resendVerificationLimiter,
   validate(resendVerificationSchema),
   authController.resendVerification
 );
