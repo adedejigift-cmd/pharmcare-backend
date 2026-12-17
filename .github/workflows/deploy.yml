@@ -4,7 +4,7 @@ name: Deploy PharmCare Backend
 on:
   push:
     branches:
-      - feature/auth-user
+      - main
 
   workflow_dispatch:
 
