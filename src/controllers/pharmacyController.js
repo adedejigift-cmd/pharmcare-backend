@@ -67,33 +67,45 @@ const getPendingPharmacies = async (req, res, next) => {
 };
 
 const approvePharmacy = async (req, res, next) => {
+  let session;
+  let pharmacy;
+
   try {
-    const pharmacy = await Pharmacy.findById(req.params.id);
+    session = await mongoose.startSession();
 
-    if (!pharmacy) {
-      return sendResponse(res, 404, "Pharmacy not found");
-    }
+    await session.withTransaction(async () => {
+      pharmacy = await Pharmacy.findById(req.params.id).session(session);
 
-    if (
-      pharmacy.verificationStatus !== "pending" &&
-      pharmacy.verificationStatus !== "more_information_required"
-    ) {
-      return sendResponse(
-        res,
-        400,
-        "This pharmacy cannot be approved in its current status"
+      if (!pharmacy) {
+        const error = new Error("Pharmacy not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (
+        pharmacy.verificationStatus !== "pending" &&
+        pharmacy.verificationStatus !== "more_information_required"
+      ) {
+        const error = new Error(
+          "This pharmacy cannot be approved in its current status"
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      pharmacy.verificationStatus = "verified";
+      await pharmacy.save({ session });
+
+      await createAuditLog(
+        {
+          actor: req.user.id,
+          action: "PHARMACY_APPROVED",
+          targetType: "Pharmacy",
+          targetId: pharmacy._id,
+          description: "Pharmacy application approved by admin",
+        },
+        session
       );
-    }
-
-    pharmacy.verificationStatus = "verified";
-    await pharmacy.save();
-
-    await createAuditLog({
-      actor: req.user.id,
-      action: "PHARMACY_APPROVED",
-      targetType: "Pharmacy",
-      targetId: pharmacy._id,
-      description: "Pharmacy application approved by admin",
     });
 
     return sendResponse(
@@ -103,11 +115,21 @@ const approvePharmacy = async (req, res, next) => {
       sanitizePharmacy(pharmacy)
     );
   } catch (error) {
+    if (error.statusCode === 404 || error.statusCode === 400) {
+      return sendResponse(res, error.statusCode, error.message);
+    }
     next(error);
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
 };
 
 const rejectPharmacy = async (req, res, next) => {
+  let session;
+  let pharmacy;
+
   try {
     const { reason } = req.body;
 
@@ -115,32 +137,41 @@ const rejectPharmacy = async (req, res, next) => {
       return sendResponse(res, 400, "Rejection reason is required");
     }
 
-    const pharmacy = await Pharmacy.findById(req.params.id);
+    session = await mongoose.startSession();
 
-    if (!pharmacy) {
-      return sendResponse(res, 404, "Pharmacy not found");
-    }
+    await session.withTransaction(async () => {
+      pharmacy = await Pharmacy.findById(req.params.id).session(session);
 
-    if (
-      pharmacy.verificationStatus === "verified" ||
-      pharmacy.verificationStatus === "rejected"
-    ) {
-      return sendResponse(
-        res,
-        400,
-        "This pharmacy cannot be rejected in its current status"
+      if (!pharmacy) {
+        const error = new Error("Pharmacy not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (
+        pharmacy.verificationStatus === "verified" ||
+        pharmacy.verificationStatus === "rejected"
+      ) {
+        const error = new Error(
+          "This pharmacy cannot be rejected in its current status"
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      pharmacy.verificationStatus = "rejected";
+      await pharmacy.save({ session });
+
+      await createAuditLog(
+        {
+          actor: req.user.id,
+          action: "PHARMACY_REJECTED",
+          targetType: "Pharmacy",
+          targetId: pharmacy._id,
+          description: reason.trim(),
+        },
+        session
       );
-    }
-
-    pharmacy.verificationStatus = "rejected";
-    await pharmacy.save();
-
-    await createAuditLog({
-      actor: req.user.id,
-      action: "PHARMACY_REJECTED",
-      targetType: "Pharmacy",
-      targetId: pharmacy._id,
-      description: reason.trim(),
     });
 
     return sendResponse(
@@ -150,11 +181,22 @@ const rejectPharmacy = async (req, res, next) => {
       sanitizePharmacy(pharmacy)
     );
   } catch (error) {
+    if (error.statusCode === 404 || error.statusCode === 400) {
+      return sendResponse(res, error.statusCode, error.message);
+    }
+
     next(error);
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
 };
 
 const requestMoreInformation = async (req, res, next) => {
+  let session;
+  let pharmacy;
+
   try {
     const { reason } = req.body;
 
@@ -162,32 +204,41 @@ const requestMoreInformation = async (req, res, next) => {
       return sendResponse(res, 400, "Reason is required");
     }
 
-    const pharmacy = await Pharmacy.findById(req.params.id);
+    session = await mongoose.startSession();
 
-    if (!pharmacy) {
-      return sendResponse(res, 404, "Pharmacy not found");
-    }
+    await session.withTransaction(async () => {
+      pharmacy = await Pharmacy.findById(req.params.id).session(session);
 
-    if (
-      pharmacy.verificationStatus === "verified" ||
-      pharmacy.verificationStatus === "rejected"
-    ) {
-      return sendResponse(
-        res,
-        400,
-        "This pharmacy cannot be updated in its current status"
+      if (!pharmacy) {
+        const error = new Error("Pharmacy not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (
+        pharmacy.verificationStatus === "verified" ||
+        pharmacy.verificationStatus === "rejected"
+      ) {
+        const error = new Error(
+          "This pharmacy cannot be updated in its current status"
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      pharmacy.verificationStatus = "more_information_required";
+      await pharmacy.save({ session });
+
+      await createAuditLog(
+        {
+          actor: req.user.id,
+          action: "PHARMACY_MORE_INFORMATION_REQUIRED",
+          targetType: "Pharmacy",
+          targetId: pharmacy._id,
+          description: reason.trim(),
+        },
+        session
       );
-    }
-
-    pharmacy.verificationStatus = "more_information_required";
-    await pharmacy.save();
-
-    await createAuditLog({
-      actor: req.user.id,
-      action: "PHARMACY_MORE_INFORMATION_REQUIRED",
-      targetType: "Pharmacy",
-      targetId: pharmacy._id,
-      description: reason.trim(),
     });
 
     return sendResponse(
@@ -197,7 +248,15 @@ const requestMoreInformation = async (req, res, next) => {
       sanitizePharmacy(pharmacy)
     );
   } catch (error) {
+    if (error.statusCode === 404 || error.statusCode === 400) {
+      return sendResponse(res, error.statusCode, error.message);
+    }
+
     next(error);
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
 };
 
