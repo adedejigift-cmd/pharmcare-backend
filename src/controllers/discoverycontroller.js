@@ -44,7 +44,7 @@ const discoverPharmacies = async (req, res) => {
     200, 
     "Pharmacies retrieved successfully", 
     result);
-  } Catch (error) {
+  } catch (error) {
     next(error);
   }
 };
