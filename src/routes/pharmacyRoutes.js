@@ -4,6 +4,9 @@ const router = express.Router();
 
 const {
   registerPharmacy,
+  getMyPharmacy,
+  updateMyPharmacy,
+  listPharmacies,
   getPendingPharmacies,
   approvePharmacy,
   rejectPharmacy,
@@ -12,6 +15,10 @@ const {
 
 const authenticate = require("../middleware/authenticate");
 const authorize = require("../middleware/authorize");
+
+router.get("/me", authenticate, authorize("pharmacy"), getMyPharmacy);
+router.patch("/me", authenticate, authorize("pharmacy"), updateMyPharmacy);
+router.get("/", authenticate, authorize("admin"), listPharmacies);
 
 // Pharmacy registration
 router.post(

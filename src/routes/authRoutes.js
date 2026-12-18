@@ -7,6 +7,8 @@ const {
     loginSchema,
     verifyEmailSchema,
     resendVerificationSchema,
+    forgotPasswordSchema,
+    resetPasswordSchema,
 } = require("../validators/authValidator");
 
 const router = express.Router();
@@ -39,6 +41,19 @@ router.post(
   resendVerificationLimiter,
   validate(resendVerificationSchema),
   authController.resendVerification
+);
+
+router.post(
+  "/forgot-password",
+  resendVerificationLimiter,
+  validate(forgotPasswordSchema),
+  authController.forgotPassword
+);
+
+router.post(
+  "/reset-password",
+  validate(resetPasswordSchema),
+  authController.resetPassword
 );
 
 module.exports = router;

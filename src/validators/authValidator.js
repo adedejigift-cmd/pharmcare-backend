@@ -55,10 +55,25 @@ const resendVerificationSchema = z.object({
   }).strict(),
 }).strict();
 
+const forgotPasswordSchema = z.object({
+  body: z.object({
+    email: z.string().trim().toLowerCase().email("Please provide a valid email address"),
+  }).strict(),
+}).strict();
+
+const resetPasswordSchema = z.object({
+  body: z.object({
+    token: z.string().min(1, "Reset token is required"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
+  }).strict(),
+}).strict();
+
 
 module.exports = {
     registerSchema,
     loginSchema,
     verifyEmailSchema,
     resendVerificationSchema,
+    forgotPasswordSchema,
+    resetPasswordSchema,
 };

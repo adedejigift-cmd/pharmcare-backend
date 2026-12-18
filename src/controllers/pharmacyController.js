@@ -3,6 +3,7 @@ const Pharmacy = require("../models/pharmacy");
 const sendResponse = require("../utils/apiresponse");
 const {
   pharmacyRegistrationSchema,
+  pharmacyUpdateSchema,
 } = require("../validators/pharmacyValidator");
 const { createAuditLog } = require("../services/auditLogService");
 
@@ -31,6 +32,11 @@ const registerPharmacy = async (req, res, next) => {
       );
     }
 
+    const existing = await Pharmacy.findOne({ owner: req.user.id });
+    if (existing) {
+      return sendResponse(res, 409, "A pharmacy profile already exists for this account");
+    }
+
     const pharmacy = await Pharmacy.create({
       ...validation.data,
       owner: req.user.id,
@@ -42,6 +48,64 @@ const registerPharmacy = async (req, res, next) => {
       "Pharmacy registered successfully",
       sanitizePharmacy(pharmacy)
     );
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getMyPharmacy = async (req, res, next) => {
+  try {
+    const pharmacy = await Pharmacy.findOne({ owner: req.user.id });
+    if (!pharmacy) return sendResponse(res, 404, "Pharmacy profile not found");
+    return sendResponse(res, 200, "Pharmacy profile retrieved successfully", sanitizePharmacy(pharmacy));
+  } catch (error) {
+    next(error);
+  }
+};
+
+const updateMyPharmacy = async (req, res, next) => {
+  try {
+    const validation = pharmacyUpdateSchema.safeParse(req.body);
+    if (!validation.success) {
+      return sendResponse(res, 400, "Validation failed", validation.error.flatten());
+    }
+    const sensitiveFields = [
+      "pharmacyName",
+      "address",
+      "state",
+      "lga",
+      "pcnRegistrationNumber",
+      "superintendentPharmacist",
+    ];
+    const update = { ...validation.data };
+    if (sensitiveFields.some((field) => Object.hasOwn(validation.data, field))) {
+      update.verificationStatus = "pending";
+    }
+    const pharmacy = await Pharmacy.findOneAndUpdate(
+      { owner: req.user.id },
+      update,
+      { new: true, runValidators: true }
+    );
+    if (!pharmacy) return sendResponse(res, 404, "Pharmacy profile not found");
+    return sendResponse(res, 200, "Pharmacy profile updated successfully", sanitizePharmacy(pharmacy));
+  } catch (error) {
+    next(error);
+  }
+};
+
+const listPharmacies = async (req, res, next) => {
+  try {
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
+    const filter = req.query.status ? { verificationStatus: req.query.status } : {};
+    const [items, total] = await Promise.all([
+      Pharmacy.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+      Pharmacy.countDocuments(filter),
+    ]);
+    return sendResponse(res, 200, "Pharmacies retrieved successfully", {
+      items: items.map(adminPharmacyResponse),
+      pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    });
   } catch (error) {
     next(error);
   }
@@ -262,6 +326,9 @@ const requestMoreInformation = async (req, res, next) => {
 
 module.exports = {
   registerPharmacy,
+  getMyPharmacy,
+  updateMyPharmacy,
+  listPharmacies,
   getPendingPharmacies,
   approvePharmacy,
   rejectPharmacy,

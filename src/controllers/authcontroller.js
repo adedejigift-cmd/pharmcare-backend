@@ -74,10 +74,33 @@ const resendVerification = async (req, res, next) => {
   }
 };
 
+const forgotPassword = async (req, res, next) => {
+  try {
+    await authService.requestPasswordReset(req.validated.body.email);
+    return sendResponse(res, 200, "If the account is eligible, a password reset email will be sent");
+  } catch (error) {
+    next(error);
+  }
+};
+
+const resetPassword = async (req, res, next) => {
+  try {
+    const result = await authService.resetPassword(
+      req.validated.body.token,
+      req.validated.body.password
+    );
+    return sendResponse(res, 200, "Password reset successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
 
 module.exports = {
     register,
     login,
     verifyEmail,
-    resendVerification
+    resendVerification,
+    forgotPassword,
+    resetPassword,
 };

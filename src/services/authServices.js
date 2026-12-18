@@ -2,7 +2,7 @@ const bcrypt = require("bcryptjs");
 const User = require("../models/user");
 const { generateToken } = require("./tokenService");
 const crypto = require("crypto");
-const { sendVerificationEmail } = require("./emailService");
+const { sendVerificationEmail, sendPasswordResetEmail } = require("./emailService");
 
 
 const registerUser = async (userData) => {
@@ -58,7 +58,8 @@ const registerUser = async (userData) => {
         verificationTokenExpires,
     });
 
-    const verificationUrl = `${process.env.API_BASE_URL}/api/auth/verify-email?token=${verificationToken}`;
+    const clientUrl = (process.env.CLIENT_URL || process.env.API_BASE_URL).split(",")[0].trim().replace(/\/$/, "");
+    const verificationUrl = `${clientUrl}/verify-email?token=${verificationToken}`;
 
     let emailSent = true;
 
@@ -197,7 +198,8 @@ const resendVerificationEmail = async (email) => {
 
   await user.save();
 
-  const verificationUrl = `${process.env.API_BASE_URL}/api/auth/verify-email?token=${verificationToken}`;
+  const clientUrl = (process.env.CLIENT_URL || process.env.API_BASE_URL).split(",")[0].trim().replace(/\/$/, "");
+  const verificationUrl = `${clientUrl}/verify-email?token=${verificationToken}`;
   try {
     await sendVerificationEmail(user.email, verificationUrl);
     return { emailSent: true };
@@ -207,9 +209,54 @@ const resendVerificationEmail = async (email) => {
   }
 };
 
+const requestPasswordReset = async (email) => {
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await User.findOne({ email: normalizedEmail });
+  if (!user || !user.isActive) return { emailSent: false };
+
+  const resetToken = crypto.randomBytes(32).toString("hex");
+  user.passwordResetToken = crypto.createHash("sha256").update(resetToken).digest("hex");
+  user.passwordResetTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
+  await user.save();
+
+  const clientUrl = (process.env.CLIENT_URL || process.env.API_BASE_URL).split(",")[0].trim().replace(/\/$/, "");
+  try {
+    await sendPasswordResetEmail(user.email, `${clientUrl}/reset-password?token=${resetToken}`);
+    return { emailSent: true };
+  } catch (error) {
+    console.error("Password reset email delivery failed:", error.message);
+    return { emailSent: false };
+  }
+};
+
+const resetPassword = async (token, password) => {
+  if (Buffer.byteLength(password, "utf8") > 72) {
+    const error = new Error("Password cannot exceed 72 bytes");
+    error.statusCode = 400;
+    throw error;
+  }
+  const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
+  const user = await User.findOne({
+    passwordResetToken: hashedToken,
+    passwordResetTokenExpires: { $gt: new Date() },
+  }).select("+passwordResetToken +passwordResetTokenExpires +password");
+  if (!user) {
+    const error = new Error("Invalid or expired password reset link");
+    error.statusCode = 400;
+    throw error;
+  }
+  user.password = await bcrypt.hash(password, 12);
+  user.passwordResetToken = undefined;
+  user.passwordResetTokenExpires = undefined;
+  await user.save();
+  return { passwordReset: true };
+};
+
 module.exports = {
-    registerUser,
-    verifyEmail,
-    loginUser,
-    resendVerificationEmail
+  registerUser,
+  verifyEmail,
+  loginUser,
+  resendVerificationEmail,
+  requestPasswordReset,
+  resetPassword,
 };

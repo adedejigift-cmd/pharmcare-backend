@@ -1,7 +1,7 @@
 
 const { z } = require("zod");
 
-const pharmacyRegistrationSchema = z.object({
+const pharmacyBody = z.object({
   pharmacyName: z.string().trim().min(2, "Pharmacy name is required"),
 
   address: z.string().trim().min(5, "Address is required"),
@@ -30,14 +30,27 @@ const pharmacyRegistrationSchema = z.object({
     email: z.string().email().optional(),
   }).strict(),
   
-}).strict().refine(
-  (data) =>
-    (data.latitude === undefined && data.longitude === undefined) ||
-    (data.latitude !== undefined && data.longitude !== undefined),
+}).strict();
+
+const coordinatesTogether = (data) =>
+  (data.latitude === undefined && data.longitude === undefined) ||
+  (data.latitude !== undefined && data.longitude !== undefined);
+
+const pharmacyRegistrationSchema = pharmacyBody.refine(
+  coordinatesTogether,
   {
     message: "Latitude and longitude must be provided together",
     path: ["latitude"],
   }
 );
 
-module.exports = { pharmacyRegistrationSchema };
+const pharmacyUpdateSchema = pharmacyBody.partial().refine(
+  (data) =>
+    Object.keys(data).length > 0 && coordinatesTogether(data),
+  {
+    message: "Provide at least one field, and provide latitude and longitude together",
+    path: ["latitude"],
+  }
+);
+
+module.exports = { pharmacyRegistrationSchema, pharmacyUpdateSchema };

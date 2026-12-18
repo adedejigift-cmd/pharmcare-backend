@@ -18,7 +18,7 @@ const searchMedicines = async (req, res, next) => {
   }
 };
 
-const comparePharmaciesForProduct = async (req, res) => {
+const comparePharmaciesForProduct = async (req, res, next) => {
   try {
   const result = await discoveryService.comparePharmaciesForProduct(
     req.validated.params.productId,
@@ -34,7 +34,7 @@ const comparePharmaciesForProduct = async (req, res) => {
   }
 };
 
-const discoverPharmacies = async (req, res) => {
+const discoverPharmacies = async (req, res, next) => {
   try {
   const result = await discoveryService.discoverPharmacies(
     req.validated.query
@@ -49,8 +49,18 @@ const discoverPharmacies = async (req, res) => {
   }
 };
 
+const getPharmacy = async (req, res, next) => {
+  try {
+    const result = await discoveryService.getPharmacyById(req.params.id);
+    return sendResponse(res, 200, "Pharmacy retrieved successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   searchMedicines,
   comparePharmaciesForProduct,
   discoverPharmacies,
+  getPharmacy,
 };

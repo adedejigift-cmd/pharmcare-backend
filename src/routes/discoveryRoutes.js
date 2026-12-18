@@ -18,5 +18,6 @@ router.get(
   discoveryController.comparePharmaciesForProduct
 );
 router.get("/pharmacies", validate(discoverPharmaciesSchema), discoveryController.discoverPharmacies);
+router.get("/pharmacies/:id", discoveryController.getPharmacy);
 
 module.exports = router;

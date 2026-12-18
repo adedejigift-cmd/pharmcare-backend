@@ -24,4 +24,24 @@ const sendVerificationEmail = async (email, verificationUrl) => {
   });
 };
 
-module.exports = { sendVerificationEmail };
+const sendPasswordResetEmail = async (email, resetUrl) => {
+  const transporter = getTransporter();
+  await transporter.sendMail({
+    from: `"PharmCare" <${process.env.EMAIL_USER}>`,
+    to: email,
+    subject: "Reset your PharmCare password",
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto;">
+        <h2>Reset your PharmCare password</h2>
+        <p>Use the button below to choose a new password:</p>
+        <a href="${resetUrl}"
+           style="display: inline-block; padding: 12px 20px; background: #176B52; color: white; text-decoration: none; border-radius: 5px;">
+          Reset Password
+        </a>
+        <p>This link expires in 30 minutes. Ignore this email if you did not request it.</p>
+      </div>
+    `,
+  });
+};
+
+module.exports = { sendVerificationEmail, sendPasswordResetEmail };
