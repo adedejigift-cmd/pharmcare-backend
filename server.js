@@ -9,12 +9,23 @@ const pharmacyRoutes = require("./src/routes/pharmacyRoutes");
 
 const app = express();
 
-const allowedOrigins = (process.env.CLIENT_URL || "")
+const configuredOrigins = [process.env.CLIENT_URL, process.env.CLIENT_URLS]
+  .filter(Boolean)
+  .join(",");
+const allowedOrigins = configuredOrigins
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
+allowedOrigins.push(
+  "http://localhost:5173",
+  "https://soft-nation-dev.github.io",
+);
+const allowedOriginSet = new Set(allowedOrigins);
 app.use(cors({
-  origin: allowedOrigins.length ? allowedOrigins : true,
+  origin(origin, callback) {
+    if (!origin || allowedOriginSet.has(origin)) return callback(null, true);
+    return callback(new Error(`CORS origin not allowed: ${origin}`));
+  },
 }));
 app.use(express.json({ limit: "10kb"}));
 app.use("/api/pharmacies", pharmacyRoutes);
