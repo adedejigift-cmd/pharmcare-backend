@@ -3,6 +3,7 @@ const User = require("../models/user");
 const { generateToken } = require("./tokenService");
 const crypto = require("crypto");
 const { sendVerificationEmail, sendPasswordResetEmail } = require("./emailService");
+const { buildPublicAppUrl } = require("../utils/publicAppUrl");
 
 
 const registerUser = async (userData) => {
@@ -58,8 +59,7 @@ const registerUser = async (userData) => {
         verificationTokenExpires,
     });
 
-    const clientUrl = (process.env.CLIENT_URL || process.env.API_BASE_URL).split(",")[0].trim().replace(/\/$/, "");
-    const verificationUrl = `${clientUrl}/verify-email?token=${verificationToken}`;
+    const verificationUrl = buildPublicAppUrl(`/verify-email?token=${verificationToken}`);
 
     let emailSent = true;
 
@@ -198,8 +198,7 @@ const resendVerificationEmail = async (email) => {
 
   await user.save();
 
-  const clientUrl = (process.env.CLIENT_URL || process.env.API_BASE_URL).split(",")[0].trim().replace(/\/$/, "");
-  const verificationUrl = `${clientUrl}/verify-email?token=${verificationToken}`;
+  const verificationUrl = buildPublicAppUrl(`/verify-email?token=${verificationToken}`);
   try {
     await sendVerificationEmail(user.email, verificationUrl);
     return { emailSent: true };
@@ -219,9 +218,8 @@ const requestPasswordReset = async (email) => {
   user.passwordResetTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
   await user.save();
 
-  const clientUrl = (process.env.CLIENT_URL || process.env.API_BASE_URL).split(",")[0].trim().replace(/\/$/, "");
   try {
-    await sendPasswordResetEmail(user.email, `${clientUrl}/reset-password?token=${resetToken}`);
+    await sendPasswordResetEmail(user.email, buildPublicAppUrl(`/reset-password?token=${resetToken}`));
     return { emailSent: true };
   } catch (error) {
     console.error("Password reset email delivery failed:", error.message);
