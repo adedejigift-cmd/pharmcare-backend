@@ -1,10 +1,8 @@
 
-const getTransporter = require("../config/mailer");
+const { sendMailWithRetry } = require("../config/mailer");
 
 const sendVerificationEmail = async (email, verificationUrl) => {
-  const transporter = getTransporter();
-
-  await transporter.sendMail({
+  await sendMailWithRetry({
     from: `"PharmCare" <${process.env.EMAIL_USER}>`,
     to: email,
     subject: "Verify your PharmCare account",
@@ -25,8 +23,7 @@ const sendVerificationEmail = async (email, verificationUrl) => {
 };
 
 const sendPasswordResetEmail = async (email, resetUrl) => {
-  const transporter = getTransporter();
-  await transporter.sendMail({
+  await sendMailWithRetry({
     from: `"PharmCare" <${process.env.EMAIL_USER}>`,
     to: email,
     subject: "Reset your PharmCare password",

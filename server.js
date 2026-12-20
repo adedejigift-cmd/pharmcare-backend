@@ -6,6 +6,7 @@ const connectDB = require("./src/config/db");
 const errorHandler = require("./src/middleware/errorhandler");
 const notFound = require("./src/middleware/notFound")
 const pharmacyRoutes = require("./src/routes/pharmacyRoutes");
+const { getMailerStatus, verifyMailer } = require("./src/config/mailer");
 
 const app = express();
 
@@ -39,6 +40,9 @@ app.get("/health", (req, res) => {
   res.status(200).json({
     success: true,
     message: "PharmCare API is running",
+    services: {
+      email: getMailerStatus(),
+    },
   });
 });
 
@@ -62,6 +66,7 @@ const startServer = async () => {
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`PharmCare server running on port ${PORT}`);
+      void verifyMailer();
     });
   } catch (error) {
     console.error("Server startup failed:", error.message);
