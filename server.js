@@ -7,6 +7,7 @@ const errorHandler = require("./src/middleware/errorhandler");
 const notFound = require("./src/middleware/notFound")
 const pharmacyRoutes = require("./src/routes/pharmacyRoutes");
 const { getMailerStatus, verifyMailer } = require("./src/config/mailer");
+const { EMAIL_VERIFICATION_REQUIRED } = require("./src/config/authPolicy");
 
 const app = express();
 
@@ -40,6 +41,9 @@ app.get("/health", (req, res) => {
   res.status(200).json({
     success: true,
     message: "PharmCare API is running",
+    policies: {
+      emailVerificationRequired: EMAIL_VERIFICATION_REQUIRED,
+    },
     services: {
       email: getMailerStatus(),
     },
