@@ -1,0 +1,11 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const getTransporter = require("../src/config/mailer");
+
+test("mail transport has bounded SMTP timeouts", () => {
+  const transporter = getTransporter();
+
+  assert.equal(transporter.options.connectionTimeout, 10_000);
+  assert.equal(transporter.options.greetingTimeout, 10_000);
+  assert.equal(transporter.options.socketTimeout, 20_000);
+});

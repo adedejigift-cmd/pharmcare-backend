@@ -5,6 +5,13 @@ const crypto = require("crypto");
 const { sendVerificationEmail, sendPasswordResetEmail } = require("./emailService");
 const { buildPublicAppUrl } = require("../utils/publicAppUrl");
 
+const deliverEmailInBackground = (description, send) => {
+  setImmediate(() => {
+    Promise.resolve()
+      .then(send)
+      .catch((error) => console.error(`${description} delivery failed:`, error.message));
+  });
+};
 
 const registerUser = async (userData) => {
     const {
@@ -218,13 +225,12 @@ const requestPasswordReset = async (email) => {
   user.passwordResetTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
   await user.save();
 
-  try {
-    await sendPasswordResetEmail(user.email, buildPublicAppUrl(`/reset-password?token=${resetToken}`));
-    return { emailSent: true };
-  } catch (error) {
-    console.error("Password reset email delivery failed:", error.message);
-    return { emailSent: false };
-  }
+  const resetUrl = buildPublicAppUrl(`/reset-password?token=${resetToken}`);
+  // The public response is intentionally generic, so do not make the browser
+  // wait for Gmail's SMTP handshake. The saved token is ready immediately and
+  // delivery continues on the running Render process after the 200 response.
+  deliverEmailInBackground("Password reset email", () => sendPasswordResetEmail(user.email, resetUrl));
+  return { emailQueued: true };
 };
 
 const resetPassword = async (token, password) => {
