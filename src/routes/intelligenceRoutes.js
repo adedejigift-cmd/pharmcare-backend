@@ -4,6 +4,11 @@ const { callIntelligence } = require("../services/intelligenceService");
 
 const router = express.Router();
 
+router.get("/health", async (req, res) => {
+  const result = await callIntelligence("/health");
+  return sendResponse(res, 200, "Intelligence service is connected", result);
+});
+
 router.post("/verify-drug", async (req, res) => {
   const nrn = typeof req.body.nrn === "string" ? req.body.nrn.trim() : "";
   const productName = typeof req.body.productName === "string" ? req.body.productName.trim() : undefined;

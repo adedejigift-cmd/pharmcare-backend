@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "nodemon server.js",
     "start": "node server.js",
+    "test": "node --test",
     "seed:admin": "node src/scripts/seedAdmin.js"
   },
   "repository": {
