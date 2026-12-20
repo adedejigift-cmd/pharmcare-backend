@@ -2,8 +2,9 @@ const bcrypt = require("bcryptjs");
 const User = require("../models/user");
 const { generateToken } = require("./tokenService");
 const crypto = require("crypto");
-const { sendVerificationEmail, sendPasswordResetEmail } = require("./emailService");
+const { sendPasswordResetEmail } = require("./emailService");
 const { buildPublicAppUrl } = require("../utils/publicAppUrl");
+const { EMAIL_VERIFICATION_REQUIRED } = require("../config/authPolicy");
 
 const deliverEmailInBackground = (description, send) => {
   setImmediate(() => {
@@ -46,15 +47,6 @@ const registerUser = async (userData) => {
 
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    const verificationToken = crypto.randomBytes(32).toString("hex");
-
-    const hashedToken = crypto
-        .createHash("sha256")
-        .update(verificationToken)
-        .digest("hex");
-
-    const verificationTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
-
     const user = await User.create({
         firstName,
         lastName,
@@ -62,20 +54,7 @@ const registerUser = async (userData) => {
         phoneNumber,
         password: hashedPassword,
         role: accountType,
-        verificationToken:hashedToken,
-        verificationTokenExpires,
     });
-
-    const verificationUrl = buildPublicAppUrl(`/verify-email?token=${verificationToken}`);
-
-    let emailSent = true;
-
-    try {
-        await sendVerificationEmail(user.email, verificationUrl);
-    } catch (error) {
-        emailSent = false;
-        console.error("Verification email delivery failed:", error.message);
-    }
 
     return {
         user: {
@@ -84,8 +63,9 @@ const registerUser = async (userData) => {
             lastName: user.lastName,
             email: user.email,
             role: user.role,
+            isVerified: user.isVerified,
         },
-        emailSent,
+        verificationRequired: EMAIL_VERIFICATION_REQUIRED,
     };
 };
 
@@ -161,7 +141,7 @@ const loginUser = async ({ email, password }) => {
     throw error;
   }
 
-  if (!user.isVerified) {
+  if (EMAIL_VERIFICATION_REQUIRED && !user.isVerified) {
     const error = new Error("Please verify your email before logging in");
     error.statusCode = 403;
     throw error;
@@ -176,6 +156,7 @@ const loginUser = async ({ email, password }) => {
       lastName: user.lastName,
       email: user.email,
       role: user.role,
+      isVerified: user.isVerified,
     },
     token,
   };
@@ -183,36 +164,10 @@ const loginUser = async ({ email, password }) => {
 
 
 const resendVerificationEmail = async (email) => {
-  const normalizedEmail = email.trim().toLowerCase();
-
-  const user = await User.findOne({ email: normalizedEmail });
-
-  if (!user || user.isVerified || !user.isActive) {
-    return{ emailSent: false };
-  }
-
-  const verificationToken = crypto.randomBytes(32).toString("hex");
-
-  const hashedToken = crypto
-    .createHash("sha256")
-    .update(verificationToken)
-    .digest("hex");
-
-  const verificationTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
-
-  user.verificationToken = hashedToken;
-  user.verificationTokenExpires = verificationTokenExpires;
-
-  await user.save();
-
-  const verificationUrl = buildPublicAppUrl(`/verify-email?token=${verificationToken}`);
-  try {
-    await sendVerificationEmail(user.email, verificationUrl);
-    return { emailSent: true };
-  } catch (error) {
-    console.error("Verification email delivery failed:", error.message);
-    return { emailSent: false };
-  }
+  // Email verification is intentionally optional while delivery is unavailable.
+  // Keep the endpoint as a backwards-compatible no-op for older clients.
+  void email;
+  return { emailSent: false, verificationRequired: EMAIL_VERIFICATION_REQUIRED };
 };
 
 const requestPasswordReset = async (email) => {
