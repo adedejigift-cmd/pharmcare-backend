@@ -6,6 +6,9 @@ const originalEnvironment = {
   PUBLIC_APP_URL: process.env.PUBLIC_APP_URL,
   CLIENT_URL: process.env.CLIENT_URL,
   API_BASE_URL: process.env.API_BASE_URL,
+  RENDER: process.env.RENDER,
+  RENDER_EXTERNAL_URL: process.env.RENDER_EXTERNAL_URL,
+  NODE_ENV: process.env.NODE_ENV,
 };
 
 test.afterEach(() => {
@@ -35,7 +38,21 @@ test("the current GitHub Pages origin resolves to its repository path", () => {
 
 test("local client URLs remain unchanged", () => {
   delete process.env.PUBLIC_APP_URL;
+  delete process.env.RENDER;
+  delete process.env.RENDER_EXTERNAL_URL;
+  process.env.NODE_ENV = "development";
   process.env.CLIENT_URL = "http://localhost:5173";
 
   assert.equal(buildPublicAppUrl("reset-password?token=xyz"), "http://localhost:5173/reset-password?token=xyz");
+});
+
+test("a hosted Render service never emits a localhost callback", () => {
+  process.env.RENDER = "true";
+  process.env.PUBLIC_APP_URL = "http://localhost:5173";
+  process.env.CLIENT_URL = "http://localhost:5173";
+
+  assert.equal(
+    buildPublicAppUrl("/verify-email?token=production-token"),
+    "https://soft-nation-dev.github.io/pharmcare/verify-email?token=production-token",
+  );
 });
