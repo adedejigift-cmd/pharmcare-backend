@@ -4,6 +4,7 @@ let transporter;
 let mailerStatus = {
   state: "unchecked",
   checkedAt: null,
+  errorCode: null,
 };
 
 const getTransporter = () => {
@@ -25,16 +26,17 @@ const getTransporter = () => {
   return transporter;
 };
 
-const updateStatus = (state) => {
+const updateStatus = (state, errorCode = null) => {
   mailerStatus = {
     state,
     checkedAt: new Date().toISOString(),
+    errorCode,
   };
 };
 
 const verifyMailer = async () => {
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD) {
-    updateStatus("misconfigured");
+    updateStatus("misconfigured", "CONFIG_MISSING");
     console.error("Email service is missing EMAIL_USER or EMAIL_PASSWORD");
     return false;
   }
@@ -46,7 +48,7 @@ const verifyMailer = async () => {
     console.log("Email service connection verified");
     return true;
   } catch (error) {
-    updateStatus("error");
+    updateStatus("error", error.code || String(error.responseCode || "SMTP_ERROR"));
     console.error("Email service connection failed:", error.message);
     return false;
   }
@@ -61,7 +63,7 @@ const sendMailWithRetry = async (options) => {
       return result;
     } catch (error) {
       lastError = error;
-      updateStatus("error");
+      updateStatus("error", error.code || String(error.responseCode || "SMTP_ERROR"));
       if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 750));
     }
   }

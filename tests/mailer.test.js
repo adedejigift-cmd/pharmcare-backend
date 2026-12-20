@@ -10,4 +10,5 @@ test("mail transport has bounded SMTP timeouts", () => {
   assert.equal(transporter.options.socketTimeout, 20_000);
   assert.equal(transporter.options.pool, true);
   assert.equal(getMailerStatus().state, "unchecked");
+  assert.equal(getMailerStatus().errorCode, null);
 });
