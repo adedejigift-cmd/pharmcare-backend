@@ -16,6 +16,7 @@ const router = express.Router();
 const {
   loginLimiter,
   resendVerificationLimiter,
+  forgotPasswordLimiter,
 } = require("../middleware/rateLimiter");
 
 router.post(
@@ -45,7 +46,7 @@ router.post(
 
 router.post(
   "/forgot-password",
-  resendVerificationLimiter,
+  forgotPasswordLimiter,
   validate(forgotPasswordSchema),
   authController.forgotPassword
 );

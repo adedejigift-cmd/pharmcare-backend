@@ -9,6 +9,10 @@ const pharmacyRoutes = require("./src/routes/pharmacyRoutes");
 
 const app = express();
 
+// Render terminates TLS at its proxy. Trust exactly that first hop so request
+// IPs and rate-limit keys represent the browser rather than the shared proxy.
+app.set("trust proxy", 1);
+
 const configuredOrigins = [process.env.CLIENT_URL, process.env.CLIENT_URLS]
   .filter(Boolean)
   .join(",");
