@@ -1,4 +1,3 @@
-
 const { z } = require("zod");
 
 const pharmacyBody = z.object({
@@ -53,4 +52,7 @@ const pharmacyUpdateSchema = pharmacyBody.partial().refine(
   }
 );
 
-module.exports = { pharmacyRegistrationSchema, pharmacyUpdateSchema };
+module.exports = {
+  pharmacyRegistrationSchema,
+  pharmacyUpdateSchema,
+};
