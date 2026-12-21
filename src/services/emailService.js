@@ -1,4 +1,3 @@
-
 const getTransporter = require("../config/mailer");
 
 const sendVerificationEmail = async (email, verificationUrl) => {

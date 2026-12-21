@@ -7,12 +7,19 @@ const {
 const productSchema = new mongoose.Schema(
   {
     genericName: { type: String, required: true, trim: true },
+    category: { type: String, trim: true },
+    dosageFormLabel: { type: String, trim: true },
     brandName: { type: String, trim: true },
     strength: { type: String, required: true, trim: true }, // e.g. "500 mg"
     dosageForm: { type: String, required: true, enum: DOSAGE_FORMS },
     packSize: { type: String, required: true, trim: true }, // e.g. "10 tablets"
     manufacturer: { type: String, required: true, trim: true },
     nafdacNumber: { type: String, trim: true, uppercase: true }, // where applicable
+    // Reference price copied from the source catalogue; never used as a pharmacy selling price.
+    sourceReferencePriceNgn: { type: Number, min: 0 },
+    sourceEntry: { type: Number, min: 1, max: 73 },
+    reviewRequired: { type: Boolean, default: false },
+    reviewNotes: { type: String, trim: true },
     prescriptionClass: {
       type: String,
       required: true,

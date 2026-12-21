@@ -3,11 +3,12 @@
   "version": "1.0.0",
   "description": "Backend API for PharmCare – a digital pharmacy discovery and medicine access platform.",
   "main": "server.js",
-  "scripts": {
-    "dev": "nodemon server.js",
-    "start": "node server.js",
-    "seed:admin": "node src/scripts/seedAdmin.js"
-  },
+"scripts": {
+  "dev": "nodemon server.js",
+  "start": "node server.js",
+  "seed:admin": "node src/scripts/seedAdmin.js",
+  "seed:catalogue": "node src/scripts/seedMedicationCatalogue.js"
+},
   "repository": {
     "type": "git",
     "url": "git+https://github.com/adedejigift-cmd/pharmcare-backend.git"
