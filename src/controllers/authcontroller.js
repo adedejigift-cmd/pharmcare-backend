@@ -5,14 +5,10 @@ const register = async (req, res, next) => {
   try {
     const result = await authService.registerUser(req.validated.body);
 
-    const message = result.emailSent
-    ? "Registration successful. Please check your email to verify your account."
-    : "Registration successful, but we couldn't send your verification email. Please use resend verification option.";
-
     return sendResponse(
       res,
       201,
-      message,
+      "Registration successful. You can sign in immediately.",
       result
     );
   } catch (error) {
@@ -66,9 +62,30 @@ const resendVerification = async (req, res, next) => {
     return sendResponse(
       res,
       200,
-      "If the account is eligible, a verification email will be sent.",
+      "Email verification is currently optional and does not restrict account access.",
       result
     );
+  } catch (error) {
+    next(error);
+  }
+};
+
+const forgotPassword = async (req, res, next) => {
+  try {
+    await authService.requestPasswordReset(req.validated.body.email);
+    return sendResponse(res, 200, "If the account is eligible, a password reset email will be sent");
+  } catch (error) {
+    next(error);
+  }
+};
+
+const resetPassword = async (req, res, next) => {
+  try {
+    const result = await authService.resetPassword(
+      req.validated.body.token,
+      req.validated.body.password
+    );
+    return sendResponse(res, 200, "Password reset successfully", result);
   } catch (error) {
     next(error);
   }
@@ -79,5 +96,7 @@ module.exports = {
     register,
     login,
     verifyEmail,
-    resendVerification
+    resendVerification,
+    forgotPassword,
+    resetPassword,
 };

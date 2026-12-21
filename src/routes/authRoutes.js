@@ -7,6 +7,8 @@ const {
     loginSchema,
     verifyEmailSchema,
     resendVerificationSchema,
+    forgotPasswordSchema,
+    resetPasswordSchema,
 } = require("../validators/authValidator");
 
 const router = express.Router();
@@ -14,6 +16,7 @@ const router = express.Router();
 const {
   loginLimiter,
   resendVerificationLimiter,
+  forgotPasswordLimiter,
 } = require("../middleware/rateLimiter");
 
 router.post(
@@ -39,6 +42,19 @@ router.post(
   resendVerificationLimiter,
   validate(resendVerificationSchema),
   authController.resendVerification
+);
+
+router.post(
+  "/forgot-password",
+  forgotPasswordLimiter,
+  validate(forgotPasswordSchema),
+  authController.forgotPassword
+);
+
+router.post(
+  "/reset-password",
+  validate(resetPasswordSchema),
+  authController.resetPassword
 );
 
 module.exports = router;

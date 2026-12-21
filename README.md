@@ -1,8 +1,8 @@
 # PharmCare Backend
 
-Backend API for **PharmCare**, a digital pharmacy discovery and medicine access platform.
+Backend API for **PharmCare**, a Nigerian digital pharmacy discovery and medicine-access platform.
 
-PharmCare helps users find pharmacies, check medicine availability, and compare prices. It also allows pharmacy owners and authorised staff to manage their pharmacy information and medicine inventory.
+PharmCare helps users find pharmacies, check medicine availability, and compare prices. Pharmacy owners can manage their pharmacy information and medicine inventory.
 
 ## Technology Stack
 
@@ -12,7 +12,7 @@ PharmCare helps users find pharmacies, check medicine availability, and compare 
 - JWT Authentication
 - Zod Validation
 
-## Getting Started
+## Local Setup
 
 ### 1. Clone the Repository
 
@@ -29,9 +29,11 @@ npm install
 
 ### 3. Configure Environment Variables
 
-Create a `.env` file in the project root and add the required environment variables.
+Create a `.env` file in the project root using `.env.example` as a guide.
 
-Use `.env.example` as a guide. Do not commit your `.env` file or share your secret keys.
+Configure the required MongoDB, JWT, email and frontend environment variables.
+
+Do not commit your `.env` file or share your secret keys.
 
 ### 4. Start the Development Server
 
@@ -41,7 +43,7 @@ npm run dev
 
 ## Medicine Catalogue Setup
 
-PharmCare has a central medicine catalogue containing 73 medicine entries.
+PharmCare has a central medicine catalogue containing 73 source entries.
 
 The catalogue data is stored in:
 
@@ -62,17 +64,29 @@ src/scripts/seedMedicationCatalogue.js
 ```
 
 **Important notes:**
-- Run the seed command after configuring your MongoDB connection.
-- The script is designed to add catalogue records without overwriting existing product records.
-- Some entries are flagged for review and may require verification before being made available.
-- The reference prices from the source catalogue are not pharmacy selling prices.
-- Pharmacists manage their own selling prices through their pharmacy inventory.
+- Configure your MongoDB connection before running the seed command.
+- The script does not overwrite existing product records.
+- Entries flagged for review are skipped until verified.
+- Reference prices are not pharmacy selling prices.
+- Pharmacy owners set their own selling prices through their inventory.
 
 ## Pharmacy Inventory
 
-Pharmacists can add medicines from the central product catalogue to their pharmacy inventory and set their own selling prices.
+Pharmacy owners can add medicines from the central product catalogue to their pharmacy inventory and set their own selling prices.
 
-Medicine availability and pricing are managed at the pharmacy inventory level, not in the central product catalogue.
+Medicine availability and pricing are managed at the pharmacy inventory level.
+
+## API Overview
+
+- Public APIs: Product browsing, medicine discovery and pharmacy discovery.
+- Pharmacy APIs: Pharmacy registration, inventory and stock batch management.
+- Admin APIs: Pharmacy verification and account management.
+
+## AI Service Integration
+
+`AI_SERVICE_URL` connects the backend API to the separate PharmCare Python service.
+
+The browser does not call this internal service directly.
 
 ## Available Scripts
 

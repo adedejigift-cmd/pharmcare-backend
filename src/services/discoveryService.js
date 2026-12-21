@@ -223,8 +223,38 @@ const discoverPharmacies = async ({ page, limit, ...locationFilters }) => {
   return paginate(rows, page, limit);
 };
 
+const getPharmacyById = async (id) => {
+  if (!/^[0-9a-fA-F]{24}$/.test(id)) throw new HttpError(400, "Invalid pharmacy id");
+  const pharmacy = await Pharmacy.findOne({
+    _id: id,
+    verificationStatus: "verified",
+    isActive: true,
+  }).select(PUBLIC_PHARMACY_FIELDS).lean();
+  if (!pharmacy) throw new HttpError(404, "Pharmacy not found");
+
+  const listings = await PharmacyInventory.find({ pharmacy: pharmacy._id, listingStatus: "active" })
+    .populate("product", PRODUCT_FIELDS)
+    .sort({ lastUpdatedAt: -1 })
+    .lean();
+  const quantities = await availableQuantities(listings.map((listing) => listing._id));
+  const medicines = listings.flatMap((listing) => {
+    const availableQuantity = quantities.get(String(listing._id)) || 0;
+    if (availableQuantity <= 0 || !listing.product) return [];
+    return [{
+      listingId: listing._id,
+      product: listing.product,
+      price: listing.price,
+      availableQuantity,
+      stockStatus: stockStatusFor(availableQuantity),
+      lastUpdatedAt: listing.lastUpdatedAt,
+    }];
+  });
+  return { pharmacy: toPublicPharmacy(pharmacy), medicines };
+};
+
 module.exports = {
   searchMedicines,
   comparePharmaciesForProduct,
   discoverPharmacies,
+  getPharmacyById,
 };

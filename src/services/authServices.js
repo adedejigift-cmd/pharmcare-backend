@@ -2,8 +2,17 @@ const bcrypt = require("bcryptjs");
 const User = require("../models/user");
 const { generateToken } = require("./tokenService");
 const crypto = require("crypto");
-const { sendVerificationEmail } = require("./emailService");
+const { sendPasswordResetEmail } = require("./emailService");
+const { buildPublicAppUrl } = require("../utils/publicAppUrl");
+const { EMAIL_VERIFICATION_REQUIRED } = require("../config/authPolicy");
 
+const deliverEmailInBackground = (description, send) => {
+  setImmediate(() => {
+    Promise.resolve()
+      .then(send)
+      .catch((error) => console.error(`${description} delivery failed:`, error.message));
+  });
+};
 
 const registerUser = async (userData) => {
     const {
@@ -38,15 +47,6 @@ const registerUser = async (userData) => {
 
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    const verificationToken = crypto.randomBytes(32).toString("hex");
-
-    const hashedToken = crypto
-        .createHash("sha256")
-        .update(verificationToken)
-        .digest("hex");
-
-    const verificationTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
-
     const user = await User.create({
         firstName,
         lastName,
@@ -54,20 +54,7 @@ const registerUser = async (userData) => {
         phoneNumber,
         password: hashedPassword,
         role: accountType,
-        verificationToken:hashedToken,
-        verificationTokenExpires,
     });
-
-    const verificationUrl = `${process.env.API_BASE_URL}/api/auth/verify-email?token=${verificationToken}`;
-
-    let emailSent = true;
-
-    try {
-        await sendVerificationEmail(user.email, verificationUrl);
-    } catch (error) {
-        emailSent = false;
-        console.error("Verification email delivery failed:", error.message);
-    }
 
     return {
         user: {
@@ -76,8 +63,9 @@ const registerUser = async (userData) => {
             lastName: user.lastName,
             email: user.email,
             role: user.role,
+            isVerified: user.isVerified,
         },
-        emailSent,
+        verificationRequired: EMAIL_VERIFICATION_REQUIRED,
     };
 };
 
@@ -153,7 +141,7 @@ const loginUser = async ({ email, password }) => {
     throw error;
   }
 
-  if (!user.isVerified) {
+  if (EMAIL_VERIFICATION_REQUIRED && !user.isVerified) {
     const error = new Error("Please verify your email before logging in");
     error.statusCode = 403;
     throw error;
@@ -168,6 +156,7 @@ const loginUser = async ({ email, password }) => {
       lastName: user.lastName,
       email: user.email,
       role: user.role,
+      isVerified: user.isVerified,
     },
     token,
   };
@@ -175,41 +164,58 @@ const loginUser = async ({ email, password }) => {
 
 
 const resendVerificationEmail = async (email) => {
+  // Email verification is intentionally optional while delivery is unavailable.
+  // Keep the endpoint as a backwards-compatible no-op for older clients.
+  void email;
+  return { emailSent: false, verificationRequired: EMAIL_VERIFICATION_REQUIRED };
+};
+
+const requestPasswordReset = async (email) => {
   const normalizedEmail = email.trim().toLowerCase();
-
   const user = await User.findOne({ email: normalizedEmail });
+  if (!user || !user.isActive) return { emailSent: false };
 
-  if (!user || user.isVerified || !user.isActive) {
-    return{ emailSent: false };
-  }
-
-  const verificationToken = crypto.randomBytes(32).toString("hex");
-
-  const hashedToken = crypto
-    .createHash("sha256")
-    .update(verificationToken)
-    .digest("hex");
-
-  const verificationTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
-
-  user.verificationToken = hashedToken;
-  user.verificationTokenExpires = verificationTokenExpires;
-
+  const resetToken = crypto.randomBytes(32).toString("hex");
+  user.passwordResetToken = crypto.createHash("sha256").update(resetToken).digest("hex");
+  user.passwordResetTokenExpires = new Date(Date.now() + 30 * 60 * 1000);
   await user.save();
 
-  const verificationUrl = `${process.env.API_BASE_URL}/api/auth/verify-email?token=${verificationToken}`;
-  try {
-    await sendVerificationEmail(user.email, verificationUrl);
-    return { emailSent: true };
-  } catch (error) {
-    console.error("Verification email delivery failed:", error.message);
-    return { emailSent: false };
+  const resetUrl = buildPublicAppUrl(`/reset-password?token=${resetToken}`);
+  // The public response is intentionally generic, so do not make the browser
+  // wait for Gmail's SMTP handshake. The saved token is ready immediately and
+  // delivery continues on the running Render process after the 200 response.
+  deliverEmailInBackground("Password reset email", () => sendPasswordResetEmail(user.email, resetUrl));
+  return { emailQueued: true };
+};
+
+const resetPassword = async (token, password) => {
+  if (Buffer.byteLength(password, "utf8") > 72) {
+    const error = new Error("Password cannot exceed 72 bytes");
+    error.statusCode = 400;
+    throw error;
   }
+  const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
+  const user = await User.findOne({
+    passwordResetToken: hashedToken,
+    passwordResetTokenExpires: { $gt: new Date() },
+  }).select("+passwordResetToken +passwordResetTokenExpires +password");
+  if (!user) {
+    const error = new Error("Invalid or expired password reset link");
+    error.statusCode = 400;
+    throw error;
+  }
+  user.password = await bcrypt.hash(password, 12);
+  user.passwordResetToken = undefined;
+  user.passwordResetTokenExpires = undefined;
+  await user.save();
+  return { passwordReset: true };
 };
 
 module.exports = {
-    registerUser,
-    verifyEmail,
-    loginUser,
-    resendVerificationEmail
+  registerUser,
+  verifyEmail,
+  loginUser,
+  resendVerificationEmail,
+  requestPasswordReset,
+  resetPassword,
 };
